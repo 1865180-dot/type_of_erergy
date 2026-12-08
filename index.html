@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>停電の謎とおじいちゃんの発明</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: わくわくする夜の謎解き。おじいちゃんの手紙口調で、中学生にやさしく。
+   IDEA: 停電した発明家の家。懐中電灯で照らすと家電が浮かび、解くたびに部屋に明かりが戻る。
+   PICTURE: 家の断面図（3部屋）と、各部屋の家電スプライト。エネルギーは色の粒で流れる。
+   COLOUR and TYPE: 夜の深い紫 #1d1630、ランプの黄、エネルギー6色。見出しDela Gothic One、本文Zen Maru Gothic。
+   LAYOUT: 上に状態バー、中央にゲーム画面1枚。600px以下では縦積み。 */
+:root{color-scheme:dark;--bg:#1d1630;--bg2:#271e40;--pan:#32284f;--ink:#f6f1ff;--mut:#bcb0d8;--lamp:#ffd84a;--paper:#f3ead2;--pink:#2a2142;
+--den:#4cc9ff;--hik:#ffe14d;--net:#ff6b4a;--oto:#c79bff;--und:#4ee39a;--kag:#ff9bd2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#3a2d63 0,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;line-height:1.15;margin:0 0 .4em;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:14px max(3vw,12px) 28px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar b{font-family:"Dela Gothic One";font-weight:400;font-size:18px;color:var(--lamp)}
+.inv{display:flex;gap:8px;flex-wrap:wrap}
+.it{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--pan);font-size:14px;opacity:.35}
+.it.on{opacity:1;box-shadow:0 0 0 2px var(--lamp) inset}
+.it svg{width:30px;height:30px}
+.tm{font-variant-numeric:tabular-nums;background:var(--pan);padding:6px 12px;border-radius:99px;font-weight:700;white-space:nowrap}
+.screen{display:none;animation:fade .45s ease}.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.btn{min-height:48px;padding:10px 22px;border:0;border-radius:14px;background:var(--lamp);color:#2a1d00;font-weight:900;font-size:17px;box-shadow:0 4px 0 #b8901a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8901a}
+.btn.sub{background:var(--pan);color:var(--ink);box-shadow:0 4px 0 #1a1330}
+.btn[disabled]{opacity:.4;cursor:default}
+/* タイトル */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding:20px 0}
+.hero h1{font-size:clamp(32px,5vw,52px)}.hero h1 small{display:block;font-size:.45em;color:var(--lamp);margin-bottom:6px}
+.letter{background:var(--paper);color:var(--pink);border-radius:6px;padding:20px 22px;box-shadow:0 18px 40px #0008;transform:rotate(-1.2deg);position:relative}
+.letter p{margin:0 0 .7em}.letter .sig{text-align:right;font-weight:900}
+.grandpa{width:84px;position:absolute;right:-18px;top:-48px}
+.namebox{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.namebox input{font:inherit;font-size:16px;min-height:48px;padding:8px 14px;border-radius:12px;border:2px solid var(--pan);background:var(--bg2);color:var(--ink);width:min(260px,100%)}
+/* 家 */
+.house{max-width:760px;margin:0 auto}
+.roof{display:block;width:100%;height:auto}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#120d22;padding:10px;border-radius:0 0 12px 12px;margin-top:-4px}
+.room{position:relative;min-height:170px;border:0;border-radius:8px;background:#0e0a1b;text-align:left;padding:14px;overflow:hidden;transition:background .8s}
+.room.lab{grid-column:1/3;min-height:150px}
+.room h3{font-size:22px;margin:0}.room p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.room .st{position:absolute;right:12px;bottom:10px;font-weight:900;font-size:14px;padding:3px 10px;border-radius:99px;background:#0008}
+.room.lit{background:radial-gradient(circle at 50% 0,#fff3b0 0,#ffd84a 30%,#e0a83a 100%);color:#3a2600}.room.lit p{color:#5a4000}
+.room.locked{cursor:not-allowed}.room.locked h3{opacity:.5}
+.room:not(.locked):not(.lit){box-shadow:0 0 0 3px var(--lamp) inset;animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #ffd84a55 inset}}
+.tip{text-align:center;color:var(--mut);margin:12px 0 0}
+/* 部屋 */
+.rg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.scene{position:relative;border-radius:16px;padding:18px 14px 26px;min-height:360px;background:linear-gradient(#2d2350 0,#241b42 64%,#3b2c22 64%,#2b2018 100%);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-around;align-items:flex-end;overflow:hidden;transition:background .5s}
+.scene::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,40%),transparent 0,transparent 90px,#0009 200px);pointer-events:none;transition:opacity .5s}
+.scene.lit::before{opacity:0}
+.app{position:relative;width:clamp(110px,22%,160px);border:0;background:none;padding:6px 6px 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;z-index:1}
+.app svg{width:100%;height:auto;max-height:150px;filter:drop-shadow(0 8px 6px #0007);position:relative;z-index:1;transition:filter .4s}
+.app span{font-weight:900;background:#000a;padding:2px 10px;border-radius:99px;margin-top:6px;position:relative;z-index:1}
+.app.done span{background:var(--und);color:#06301b}
+.app:hover svg{filter:drop-shadow(0 0 10px var(--lamp))}
+.wrong{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.heat{position:absolute;left:50%;top:40%;width:170%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;transition:opacity .5s;z-index:0}
+.thermo .scene{background:#0a1236}.thermo .scene::before{opacity:0}
+.thermo .app svg{filter:grayscale(1) brightness(.45)}
+.thermo .heat{opacity:1;z-index:2;mix-blend-mode:screen}
+.h3{background:radial-gradient(circle,#fff 0,#fff27a 12%,#ff5a1c 32%,#b0156455 52%,transparent 66%)}
+.h2{background:radial-gradient(circle,#ffd46a 0,#ff4a2c 22%,#9a1a6a55 45%,transparent 62%)}
+.h1{background:radial-gradient(circle,#5ad0ff 0,#2a4cd0 25%,#1b2a7a44 45%,transparent 62%)}
+.scale{position:absolute;right:12px;top:12px;z-index:3;display:none;font-size:12px;align-items:center;gap:6px;background:#0008;padding:4px 8px;border-radius:8px}
+.thermo .scale{display:flex}.scale i{width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,#2a4cd0,#c0157a,#ff5a1c,#fff27a)}
+.note{background:var(--paper);color:var(--pink);border-radius:8px;padding:16px 18px;box-shadow:0 10px 26px #0007}
+.note h3{font-size:20px;color:#5b3b8f}.note p{margin:0 0 .6em}
+.task{margin-top:14px;display:grid;gap:10px}
+.tapes{display:flex;gap:8px;flex-wrap:wrap}
+.tape{min-height:48px;flex:1 1 90px;border:2px dashed #5b3b8f;background:#fff;border-radius:12px;font-weight:900;color:#5b3b8f}
+.tape.cur{background:#5b3b8f;color:#fff;border-style:solid}
+.tape.ok{background:#d9f7e6;border-color:#2c9a5e;color:#1d6b40}
+.msg{min-height:1.6em;font-weight:700;color:#8a2a6a}
+.msg.good{color:#1d7a45}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices .btn{flex:1 1 120px}
+/* 変換カード */
+.modal{position:fixed;inset:0;background:#0b0716e6;display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
+.modal.on{display:flex}
+.card{background:var(--bg2);border-radius:20px;max-width:760px;width:100%;max-height:96vh;overflow:auto;padding:18px 20px;box-shadow:0 0 0 2px var(--pan),0 30px 60px #000}
+.chd{display:flex;gap:14px;align-items:center;margin-bottom:8px}.chd svg{width:76px;height:76px;flex:none}
+.chd h2{font-size:26px;margin:0}.chd p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.row{border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--pan);transition:box-shadow .3s}
+.row h4{margin:0 0 8px;font-size:15px}.row h4 em{font-style:normal;color:var(--mut);font-weight:500;font-size:13px}
+.row.ok{box-shadow:0 0 0 3px var(--und) inset}.row.ng{box-shadow:0 0 0 3px var(--net) inset;animation:shake .4s}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:76px;border-radius:99px;border:3px solid var(--c);background:transparent;font-weight:900;padding:4px 14px;color:var(--c)}
+.chip.sel{background:var(--c);color:#14101f}
+.cft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.cft .msg{color:#ff9b86}.cft .msg.good{color:var(--und)}
+.flow{display:grid;grid-template-columns:auto minmax(40px,1fr) auto minmax(40px,1fr) auto;align-items:center;gap:6px;margin:12px 0;padding:14px;background:#0d0a1a;border-radius:14px}
+.flow .icon svg{width:70px;height:70px}
+.pipe{height:12px;border-radius:6px;background:#ffffff14;position:relative;overflow:hidden}
+.pipe i{position:absolute;top:2px;width:8px;height:8px;border-radius:50%;background:var(--c);animation:dot 1.2s linear infinite;box-shadow:0 0 8px var(--c)}
+.pipe i:nth-child(2){animation-delay:.4s}.pipe i:nth-child(3){animation-delay:.8s}
+@keyframes dot{from{left:-10px}to{left:100%}}
+.outs{display:grid;gap:6px}.tag{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:900;background:var(--c);color:#14101f;font-size:14px;white-space:nowrap}
+.tag.loss{background:transparent;color:var(--c);border:2px dashed var(--c)}
+.fact{background:var(--paper);color:var(--pink);border-radius:10px;padding:10px 14px;margin:0}
+/* 変換の図・授業 */
+.ei{width:20px;height:20px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:14px;padding:6px 12px;text-align:left;line-height:1.2}
+.chip span{display:flex;flex-direction:column}.chip small{font-size:12px;font-weight:500;opacity:.85}
+.tag{display:inline-flex;align-items:center;gap:4px}.tag .ei{width:16px;height:16px}
+.dg{display:grid;grid-template-columns:minmax(0,auto) minmax(28px,1fr) auto minmax(28px,1fr) minmax(0,auto);align-items:center;gap:6px;margin:12px 0;padding:14px;background:#0d0a1a;border-radius:14px}
+.db{border:2px solid #ffffff22;border-radius:12px;padding:6px 10px;text-align:center;min-width:120px;transition:.3s}
+.db small{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}.db .dv{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:30px;align-items:center}
+.db.loss{margin-top:6px;border-style:dashed}
+.db.hl{border-color:var(--lamp);border-style:solid;box-shadow:0 0 0 4px #ffd84a33;background:#ffd84a14}
+.qm{font-family:"Dela Gothic One";font-size:22px;color:var(--lamp)}.qm.s{font-size:15px;color:var(--mut)}
+.dapp{display:flex;flex-direction:column;align-items:center}.dapp svg{width:76px;height:76px}.dapp b{font-size:14px}
+.dapp.big svg{width:140px;height:140px}
+.obs{background:#0d0a1a;border-radius:12px;padding:10px 14px;display:grid;gap:4px;font-size:15px}
+.obs>b{color:var(--lamp)}.sn{display:inline-block;min-width:4.2em;margin-right:8px;padding:1px 8px;border-radius:6px;background:var(--pan);font-weight:900;text-align:center;font-size:14px}
+.qq{font-size:18px;font-weight:700;margin:0 0 4px}.qs{color:var(--mut);font-size:14px;margin:0 0 10px}
+.sum{background:var(--pan);border-radius:10px;padding:10px 14px}
+.lesson{display:flex;gap:16px;align-items:flex-start;max-width:900px;margin:0 auto}.gp2{width:90px;flex:none}
+.lesson .note{flex:1;font-size:17px}.lesson h2{font-size:clamp(24px,3.6vw,32px);color:#5b3b8f}
+.lesson .dg{color:var(--ink)}.lesson .sum{color:var(--ink)}
+.key{background:#fff;border-left:6px solid #5b3b8f;padding:8px 12px;border-radius:6px;font-weight:900}
+.eg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.eg div{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;background:#fff;border-radius:10px;padding:8px 12px;border-left:8px solid var(--c)}
+.eg .ei{width:30px;height:30px;grid-row:span 2;color:var(--c);filter:drop-shadow(0 0 1px #0008)}.eg span{font-size:14px}
+.card .eg div{background:var(--pan)}
+.sense{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.sense>div{background:#fff;border-radius:10px;padding:10px;text-align:center}.sense p{margin:6px 0}.sense .sn{background:#5b3b8f;color:#fff;font-size:16px}
+.dots{display:flex;gap:6px;margin-bottom:10px}.dots i{width:22px;height:6px;border-radius:3px;background:#5b3b8f33}.dots i.on{background:#5b3b8f}.dots i.past{background:#5b3b8f88}
+.lnav{display:flex;justify-content:space-between;max-width:900px;margin:14px auto 0;padding-left:106px}
+.zk{min-height:40px;padding:6px 14px;font-size:14px}
+/* うそつき家電 */
+.liars{align-items:flex-end}.lcol{display:flex;flex-direction:column;align-items:center;width:clamp(150px,30%,200px);position:relative;z-index:1}
+.lcol .app{width:100%}
+.bub{position:relative;background:#fff;color:#2a2142;border-radius:14px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.45;margin-bottom:14px;box-shadow:0 6px 14px #0006;min-height:6em}
+.bub::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
+.bub.ok{background:#d9f7e6}.bub.ok::after{border-top-color:#d9f7e6}
+.card .bub{min-height:0;margin:8px 0}.card .bub::after{display:none}
+.bub.lie{background:#ffe1dc;text-decoration:line-through;text-decoration-color:#e2544f;text-decoration-thickness:2px}
+.rnd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.rnd span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#5b3b8f33;font-weight:900}
+.rnd span.on{background:#5b3b8f;color:#fff}.rnd span.past{background:#2c9a5e;color:#fff}.rnd b{margin-left:6px}
+.memo{margin-top:10px;font-size:14px}.memo summary{cursor:pointer;font-weight:900;color:#5b3b8f;min-height:32px}.memo div{padding:4px 0;border-top:1px dashed #5b3b8f44}
+#m1{margin-top:8px}
+/* うそつき（上級） */
+.rg.wide{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.liars .lcol{width:clamp(130px,23%,190px);cursor:pointer}
+.strip{display:grid;gap:3px;margin-top:8px;padding-top:6px;border-top:1px dashed #2a214244}
+.strip span{display:flex;flex-wrap:wrap;gap:3px;align-items:center}.strip small{width:4.6em;font-size:12px;color:#5b3b8f;font-weight:900}
+.strip .tag{font-size:12px;padding:1px 8px}.strip .qm.s{font-size:12px;color:#888}
+.stamp{position:absolute;bottom:70px;left:50%;transform:translate(-50%,-50%) rotate(-12deg) scale(1.6);font-style:normal;font-family:"Dela Gothic One";font-size:22px;color:#e2544f;border:4px solid #e2544f;border-radius:10px;padding:2px 10px;background:#fffd;opacity:0;pointer-events:none;transition:.25s;z-index:5;white-space:nowrap}
+.lcol.pk .stamp{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+.lcol.pk .bub{box-shadow:0 0 0 4px #e2544f}
+.bub.lie2.x{background:#ffe1dc}.bub.lie2.x::before{content:"うそ";position:absolute;right:10px;top:8px;color:#e2544f;font-family:"Dela Gothic One";border:2px solid #e2544f;border-radius:6px;padding:0 6px}
+/* 研究室：発電 */
+.mrow small{display:block;font-size:13px;opacity:.85;line-height:1.35}
+.lamps{display:flex;gap:10px;justify-content:center;margin:6px 0}.lamps span{width:30px;height:30px;border-radius:50%;background:#3b3550;box-shadow:inset 0 -4px 0 #0004}
+.lamps span.on{background:radial-gradient(circle at 40% 35%,#fff7c0,#ffd84a 60%);box-shadow:0 0 14px #ffd84a}
+.mrow .lt{width:22px;height:22px;border-radius:50%;background:#0003;justify-self:center}.mrow.ok .lt{background:#ffd84a;box-shadow:0 0 10px #ffd84a}
+.hz{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.hz>div,.hz>button{background:var(--pan);border:3px solid transparent;border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--ink)}
+.hz svg{width:56px;height:56px}.hz b{font-size:14px}.hz small{font-size:13px;color:var(--mut)}
+.hz .g{border-color:var(--den)}.hz .x{opacity:.55}.hz.pick button{min-height:44px}.hz.pick button.sel{border-color:var(--und);background:#4ee39a22}
+.big{color:var(--lamp);font-size:1.15em}
+/* 研究室 */
+.board{background:#21402f;border:10px solid #6b4a2b;border-radius:10px;padding:14px;display:grid;gap:10px;box-shadow:0 14px 30px #0008}
+.mrow{display:grid;grid-template-columns:64px minmax(0,1fr) 74px 28px 74px 30px;align-items:center;gap:8px;color:#eaf5e8}
+.mrow svg{width:60px;height:60px}.mrow b{font-size:15px}
+.slot{min-height:44px;border-radius:10px;border:2px dashed #eaf5e8aa;background:#0002;font-weight:900;color:#eaf5e8}
+.slot.act{border:3px solid var(--lamp);background:#ffd84a33}
+.slot.f{border-style:solid;background:var(--c);color:#14101f;border-color:var(--c)}
+.arr{font-size:22px;text-align:center}
+.lt{font-family:"Dela Gothic One";font-size:26px;text-align:center;color:var(--lamp);opacity:0;transition:.4s}
+.mrow.ok .lt{opacity:1}.mrow.ng{animation:shake .4s}
+.pal{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.code{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.code span{width:52px;height:60px;border-radius:10px;background:#0d0a1a;display:grid;place-items:center;font-family:"Dela Gothic One";font-size:30px;color:var(--lamp)}
+.crank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.crank svg.w{width:100%;max-width:340px;touch-action:none;cursor:grab;display:block;margin:auto}
+.meter{height:22px;border-radius:11px;background:#0d0a1a;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--und),var(--den));transition:width .1s}
+/* エンディング */
+.zoom{position:relative;height:min(56vh,420px);border-radius:18px;overflow:hidden;background:#0d0a1a}
+.zoom svg{position:absolute;inset:0;width:100%;height:100%}
+.zcap{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:linear-gradient(transparent,#000c);font-weight:900;font-size:clamp(18px,3vw,24px)}
+.talk{display:flex;gap:14px;align-items:flex-start;margin-top:16px}.talk svg{width:80px;flex:none}
+.talk .note{flex:1;font-size:17px;min-height:96px}
+.q{font-size:clamp(26px,4.5vw,44px);text-align:center;color:var(--lamp);margin:18px 0 6px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.res div{background:var(--pan);border-radius:14px;padding:12px 14px}.res b{display:block;font-size:30px;font-family:"Dela Gothic One";font-weight:400;color:var(--lamp);white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--bg2);border-radius:12px;overflow:hidden}
+td,th{padding:8px 10px;border-bottom:1px solid var(--pan);text-align:left;font-size:15px}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin-top:22px}
+@media(max-width:760px){.hero,.rg,.crank{grid-template-columns:1fr}.grandpa{width:64px;right:-6px;top:-40px}
+.mrow{grid-template-columns:44px minmax(0,1fr) 64px 20px 64px 34px;gap:5px}.mrow svg{width:42px;height:42px}.mrow b{font-size:13px}.lt{font-size:20px}
+.flow{grid-template-columns:auto minmax(20px,1fr) auto;}.flow .pipe.o,.flow .outs{grid-column:span 1}}
+@media(max-width:700px){.dg{grid-template-columns:1fr;justify-items:center}.dg .pipe{width:12px;height:22px}.dg .pipe i{display:none}.douts{display:grid;gap:6px;width:100%}.db{width:100%}
+.lesson{flex-direction:column;align-items:center}.gp2{width:64px}.lnav{padding-left:0}.sense{grid-template-columns:1fr}}
+@media(max-width:900px){.rg.wide{grid-template-columns:1fr}}
+@media(max-width:600px){.liars .lcol,.lcol{width:100%}.liars{flex-direction:column;align-items:stretch}.bub{min-height:0}
+.rooms{grid-template-columns:1fr}.room.lab{grid-column:auto}.flow{grid-template-columns:1fr;justify-items:center}.pipe{width:12px;height:30px}.pipe i{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar" id="bar" hidden>
+    <b>停電の謎</b>
+    <div class="inv" id="inv"></div>
+    <div class="inv"><button class="btn sub zk" id="zk">エネルギー図鑑</button><div class="tm" id="tm">⏱ 0:00</div></div>
+  </div>
+
+  <!-- タイトル -->
+  <section class="screen on" id="s-title">
+    <div class="hero">
+      <div>
+        <h1><small>エネルギーの謎解きゲーム</small>停電の謎と<br>おじいちゃんの発明</h1>
+        <p>発明家のおじいちゃんの家に遊びに来たら、とつぜんの停電！家の中はまっくら。テーブルの上に、おじいちゃんからの手紙が置いてあった…。</p>
+        <div class="namebox">
+          <input id="nm" maxlength="20" placeholder="名前・班（例：3年1組 2班）" aria-label="名前・班">
+          <button class="btn" id="go">はじめる</button>
+        </div>
+      </div>
+      <div class="letter">
+        <svg class="grandpa" viewBox="0 0 100 100" aria-hidden="true"><use href="#gp"/></svg>
+        <p>よく来たな。わしは少し出かけておる。</p>
+        <p>停電を直したければ、<strong>この家の家電たちを調べ、エネルギーのひみつ</strong>を解き明かすのじゃ。</p>
+        <p>リビング、台所、そして屋根裏の研究室。すべての謎を解いた者だけが、わしの<strong>最後の発明</strong>にたどり着ける。</p>
+        <p class="sig">— 発明家のおじいちゃん</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- おじいちゃんの授業 -->
+  <section class="screen" id="s-learn">
+    <div class="lesson"><svg class="gp2" viewBox="0 0 100 100" aria-hidden="true"><use href="#gp"/></svg><div class="note" id="lp"></div></div>
+    <div class="lnav"><button class="btn sub" id="lb">← もどる</button><button class="btn" id="lnx">つぎへ</button></div>
+  </section>
+
+  <!-- 家の地図 -->
+  <section class="screen" id="s-map">
+    <h2 style="text-align:center;font-size:clamp(24px,4vw,34px)">どの部屋を調べる？</h2>
+    <div class="house">
+      <svg class="roof" viewBox="0 0 760 120" aria-hidden="true"><path d="M380 6 L752 120 H8 Z" fill="#3b2d5c"/><path d="M380 6 L752 120 H700 L380 30 L60 120 H8Z" fill="#4c3a75"/><rect x="560" y="30" width="44" height="60" fill="#3b2d5c"/><circle cx="380" cy="80" r="20" fill="#120d22"/><circle id="roofwin" cx="380" cy="80" r="14" fill="#1d1630"/></svg>
+      <div class="rooms" id="rooms"></div>
+    </div>
+    <p class="tip">光っている部屋から調べよう。謎を解くと部屋に明かりがもどるぞ。</p>
+  </section>
+
+  <!-- 部屋 -->
+  <section class="screen" id="s-room">
+    <div class="bar" style="margin-bottom:10px"><button class="btn sub" id="back">← 家の地図へ</button><h2 id="rt" style="margin:0;font-size:28px"></h2></div>
+    <div id="rb"></div>
+  </section>
+
+  <!-- エンディング -->
+  <section class="screen" id="s-end">
+    <div class="zoom" id="zoom"><svg id="zs" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice"></svg><div class="zcap" id="zc"></div></div>
+    <div class="talk" id="talk"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gp"/></svg><div class="note"><p id="tl"></p><button class="btn" id="tn">つぎへ</button></div></div>
+    <div id="fin" hidden>
+      <p class="q">電気は、どこで、どうやって<br>作られているのだろう？</p>
+      <p style="text-align:center;color:var(--mut)">予想をワークシートに書いてみよう。次の授業で、発電所の中をのぞきに行くぞ。</p>
+      <div class="res" id="res"></div>
+      <h3>見つけたエネルギー変換</h3>
+      <table><thead><tr><th>家電・機械</th><th>入る</th><th>役に立つ（目的）</th><th>むだになる</th></tr></thead><tbody id="tb"></tbody></table>
+      <p style="text-align:center;margin-top:16px"><button class="btn sub" id="again">もう一度はじめから</button></p>
+    </div>
+  </section>
+  <p class="foot">© Irie Kanji</p>
+</div>
+
+<!-- 変換カード -->
+<div class="modal" id="md" role="dialog" aria-modal="true"><div class="card" id="cd"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="gp"><circle cx="50" cy="56" r="30" fill="#f5c9a0"/><circle cx="22" cy="44" r="11" fill="#fff"/><circle cx="78" cy="44" r="11" fill="#fff"/><circle cx="30" cy="32" r="9" fill="#fff"/><circle cx="70" cy="32" r="9" fill="#fff"/><circle cx="40" cy="54" r="8" fill="none" stroke="#333" stroke-width="3"/><circle cx="60" cy="54" r="8" fill="none" stroke="#333" stroke-width="3"/><path d="M48 54h4" stroke="#333" stroke-width="3"/><circle cx="40" cy="55" r="2.5" fill="#333"/><circle cx="60" cy="55" r="2.5" fill="#333"/><path d="M34 70q16-10 32 0q-16 8-32 0z" fill="#fff"/><path d="M30 22q20-14 40 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+  </defs>
+</svg>
+
+<script>
+{
+/* ---------- データ ---------- */
+const E={den:['電気','--den'],hik:['光','--hik'],net:['熱','--net'],oto:['音','--oto'],und:['運動','--und'],kag:['化学','--kag']};
+const EK=Object.keys(E);
+const S={
+tv:`<svg viewBox="0 0 120 110"><rect x="8" y="8" width="104" height="70" rx="6" fill="#2d2b3e"/><rect x="15" y="14" width="90" height="57" rx="3" fill="#10101c"/><path d="M20 18l20 0-20 14z" fill="#ffffff12"/><rect x="52" y="78" width="16" height="12" fill="#2d2b3e"/><rect x="30" y="90" width="60" height="8" rx="4" fill="#3d3a52"/><circle cx="100" cy="74" r="2" fill="#ff5a5a"/></svg>`,
+fan:`<svg viewBox="0 0 120 120"><rect x="56" y="58" width="8" height="46" fill="#9aa3b8"/><ellipse cx="60" cy="108" rx="30" ry="8" fill="#7d86a0"/><circle cx="60" cy="44" r="38" fill="#cfd7ea22" stroke="#cfd7ea" stroke-width="3"/><g class="bl" style="transform-origin:60px 44px"><ellipse cx="60" cy="24" rx="10" ry="18" fill="#8fd3ff"/><ellipse cx="60" cy="24" rx="10" ry="18" fill="#8fd3ff" transform="rotate(120 60 44)"/><ellipse cx="60" cy="24" rx="10" ry="18" fill="#8fd3ff" transform="rotate(240 60 44)"/></g><circle cx="60" cy="44" r="7" fill="#5a6684"/><path d="M28 30h64M24 44h72M28 58h64" stroke="#cfd7ea55" stroke-width="2"/></svg>`,
+vac:`<svg viewBox="0 0 130 110"><path d="M80 60 C110 60 116 30 100 18 L96 22 C108 32 104 54 80 54z" fill="#4a5a7a"/><rect x="96" y="12" width="10" height="70" rx="4" transform="rotate(12 100 40)" fill="#6c7a9a"/><rect x="100" y="84" width="26" height="10" rx="4" fill="#3a4560"/><rect x="10" y="50" width="76" height="42" rx="20" fill="#e2544f"/><rect x="18" y="56" width="40" height="14" rx="7" fill="#ffffff55"/><circle cx="26" cy="94" r="10" fill="#2d2b3e"/><circle cx="70" cy="94" r="10" fill="#2d2b3e"/></svg>`,
+ket:`<svg viewBox="0 0 120 120"><rect x="22" y="100" width="70" height="12" rx="5" fill="#3b3550"/><path d="M28 98 L36 34 Q57 24 78 34 L86 98Z" fill="#e9eef7"/><path d="M36 34Q57 24 78 34L76 44Q57 36 38 44Z" fill="#c7cfdf"/><path d="M84 46q22 6 14 40l-10-2" fill="none" stroke="#9aa3b8" stroke-width="8" stroke-linecap="round"/><path d="M30 50 L14 40 L18 36 L34 44" fill="#c7cfdf"/><rect x="50" y="22" width="14" height="8" rx="3" fill="#9aa3b8"/><rect x="40" y="60" width="10" height="26" rx="4" fill="#8fd3ff66"/></svg>`,
+inc:`<svg viewBox="0 0 120 130"><rect x="56" y="0" width="8" height="18" fill="#666"/><circle cx="60" cy="58" r="34" fill="#fff6c8aa" stroke="#fff6c8" stroke-width="2"/><path d="M50 82 L50 60 L54 54 L58 62 L62 54 L66 62 L70 54 L70 82" fill="none" stroke="#c98a2a" stroke-width="3"/><rect x="44" y="86" width="32" height="8" fill="#b9b9c4"/><rect x="46" y="94" width="28" height="7" fill="#9e9eaa"/><rect x="48" y="101" width="24" height="7" fill="#b9b9c4"/><path d="M54 108h12l-4 8h-4z" fill="#444"/></svg>`,
+led:`<svg viewBox="0 0 120 130"><rect x="56" y="0" width="8" height="18" fill="#666"/><path d="M28 62 A32 32 0 0 1 92 62 Z" fill="#fdfdff"/><rect x="30" y="62" width="60" height="10" fill="#e6e8f0"/><path d="M32 72 L44 100 H76 L88 72Z" fill="#d6d9e4"/><path d="M40 78h40M42 86h36M45 94h30" stroke="#b7bbc9" stroke-width="3"/><rect x="48" y="100" width="24" height="10" fill="#b9b9c4"/><path d="M54 110h12l-4 8h-4z" fill="#444"/></svg>`,
+wind:`<svg viewBox="0 0 120 120"><path d="M56 50 L52 116 H68 L64 50Z" fill="#dfe6f2"/><g class="bl" style="transform-origin:60px 46px"><path d="M60 46 L56 6 Q60 2 64 6Z" fill="#f4f7fc"/><path d="M60 46 L56 6 Q60 2 64 6Z" fill="#f4f7fc" transform="rotate(120 60 46)"/><path d="M60 46 L56 6 Q60 2 64 6Z" fill="#f4f7fc" transform="rotate(240 60 46)"/></g><circle cx="60" cy="46" r="6" fill="#9aa3b8"/></svg>`,
+sol:`<svg viewBox="0 0 120 120"><circle cx="96" cy="20" r="12" fill="#ffe14d"/><path d="M16 50 L92 38 L104 84 L24 96Z" fill="#1f4fa8" stroke="#cfd7ea" stroke-width="3"/><path d="M41 46 L50 92M66 42 L77 88M20 73 L98 61" stroke="#cfd7ea" stroke-width="2"/><rect x="56" y="90" width="8" height="22" fill="#9aa3b8"/></svg>`,
+gen:`<svg viewBox="0 0 120 120"><rect x="14" y="44" width="70" height="52" rx="8" fill="#e2a33a"/><rect x="22" y="52" width="30" height="14" rx="3" fill="#2d2b3e"/><path d="M26 62l6-6 4 4 6-6" stroke="#4ee39a" stroke-width="2" fill="none"/><circle cx="84" cy="70" r="8" fill="#555"/><rect x="82" y="66" width="28" height="8" rx="3" fill="#777"/><rect x="104" y="50" width="8" height="26" rx="4" fill="#c33"/><circle cx="40" cy="84" r="5" fill="#ffd84a"/></svg>`,
+glass:`<svg viewBox="0 0 60 40"><circle cx="16" cy="22" r="12" fill="#ff6b4a" stroke="#333" stroke-width="3"/><circle cx="44" cy="22" r="12" fill="#ff6b4a" stroke="#333" stroke-width="3"/><path d="M28 22h4" stroke="#333" stroke-width="3"/></svg>`,
+key:`<svg viewBox="0 0 60 40"><circle cx="16" cy="20" r="10" fill="none" stroke="#ffd84a" stroke-width="5"/><path d="M26 20h28M46 20v8M52 20v6" stroke="#ffd84a" stroke-width="5"/></svg>`,
+dry:`<svg viewBox="0 0 130 120"><path d="M70 30 h40 a14 14 0 0 1 0 28 h-40z" fill="#3b3550"/><circle cx="56" cy="44" r="30" fill="#ff8fb8"/><circle cx="56" cy="44" r="16" fill="#3b3550"/><circle cx="56" cy="44" r="6" fill="#ff8fb8"/><path d="M48 70 L42 112 H62 L66 70Z" fill="#ff8fb8"/><path d="M120 36q8 8 0 16M126 30q12 14 0 28" stroke="#ff6b4a" stroke-width="3" fill="none"/></svg>`,
+gas:`<svg viewBox="0 0 120 120"><rect x="10" y="78" width="100" height="30" rx="6" fill="#3b3550"/><circle cx="30" cy="94" r="5" fill="#9aa3b8"/><circle cx="90" cy="94" r="5" fill="#9aa3b8"/><rect x="20" y="70" width="80" height="8" rx="3" fill="#555"/><path d="M42 70q-6-14 4-24q-2 10 6 14q2-10 8-16q4 12 10 8q8 8 0 18z" fill="#4c8dff"/><path d="M50 70q-2-8 4-12q2 6 6 4q4 4 2 8z" fill="#bfe0ff"/><rect x="26" y="34" width="68" height="14" rx="4" fill="#7d86a0"/><rect x="20" y="30" width="80" height="6" rx="3" fill="#9aa3b8"/></svg>`,
+bat:`<svg viewBox="0 0 120 120"><rect x="38" y="24" width="44" height="84" rx="8" fill="#2d2b3e"/><rect x="38" y="24" width="44" height="34" rx="8" fill="#e2a33a"/><rect x="38" y="50" width="44" height="8" fill="#e2a33a"/><rect x="52" y="14" width="16" height="12" rx="3" fill="#b9b9c4"/><path d="M60 32v14M53 39h14" stroke="#2d2b3e" stroke-width="4"/><path d="M53 86h14" stroke="#fff" stroke-width="4"/></svg>`,
+hyd:`<svg viewBox="0 0 120 120"><path d="M0 30 H44 L54 100 H0Z" fill="#3d6fd8"/><path d="M44 20 L60 20 L72 104 L52 104Z" fill="#b9b9c4"/><path d="M60 60 q22 4 26 40" stroke="#8fd3ff" stroke-width="8" fill="none"/><circle cx="92" cy="96" r="14" fill="#555"/><path d="M92 82v28M78 96h28" stroke="#ddd" stroke-width="3"/><rect x="0" y="104" width="120" height="16" fill="#2c3466"/></svg>`,
+geo:`<svg viewBox="0 0 120 120"><path d="M20 50 q-8-10 0-20 q8-10 0-20M34 50 q-8-10 0-20 q8-10 0-20" stroke="#ffffffaa" stroke-width="4" fill="none"/><rect x="50" y="40" width="50" height="30" fill="#dfe6f2"/><rect x="58" y="48" width="10" height="10" fill="#4cc9ff"/><rect x="74" y="48" width="10" height="10" fill="#4cc9ff"/><rect x="0" y="70" width="120" height="16" fill="#6b4a2b"/><rect x="0" y="86" width="120" height="34" fill="#b0412a"/><path d="M0 100 q30-12 60 0 t60 0V120H0z" fill="#ff6b4a"/><rect x="24" y="50" width="8" height="56" fill="#9aa3b8"/></svg>`,
+stove:`<svg viewBox="0 0 120 120"><rect x="24" y="14" width="72" height="92" rx="10" fill="#d6d9e4"/><rect x="32" y="24" width="56" height="60" rx="4" fill="#2d2b3e"/><rect x="38" y="32" width="44" height="7" rx="3" fill="#ff5a3c"/><rect x="38" y="50" width="44" height="7" rx="3" fill="#ff5a3c"/><rect x="38" y="68" width="44" height="7" rx="3" fill="#ff5a3c"/><path d="M32 30h56M32 46h56M32 62h56M32 78h56" stroke="#9aa3b8" stroke-width="1.5"/><rect x="20" y="104" width="80" height="8" rx="4" fill="#7d86a0"/></svg>`,
+spk:`<svg viewBox="0 0 120 120"><rect x="28" y="10" width="64" height="100" rx="8" fill="#2d2b3e"/><circle cx="60" cy="36" r="13" fill="#4a4660"/><circle cx="60" cy="36" r="5" fill="#16141f"/><circle cx="60" cy="78" r="22" fill="#4a4660"/><circle cx="60" cy="78" r="10" fill="#16141f"/><path d="M98 60q8 18 0 36M106 54q14 24 0 48" stroke="#c79bff" stroke-width="3" fill="none"/></svg>`,
+light:`<svg viewBox="0 0 120 120"><path d="M70 40 L110 22 V98 L70 80Z" fill="#ffe14d33"/><rect x="14" y="48" width="44" height="24" rx="6" fill="#3d6fd8"/><path d="M58 44 L72 38 V82 L58 76Z" fill="#9aa3b8"/><rect x="26" y="44" width="10" height="6" rx="2" fill="#e2544f"/><rect x="18" y="54" width="30" height="12" rx="3" fill="#ffffff33"/></svg>`,
+bolt:`<svg viewBox="0 0 60 40"><path d="M34 2 L18 22 H30 L24 38 L44 16 H32Z" fill="#4cc9ff"/></svg>`
+};
+/* in=入る / main=目的 / req=必ず入れたいむだ / ok=入れてもよいむだ */
+const A={
+dry:{n:'ドライヤー',s:'dry',in:'den',main:['net','und'],req:['oto'],ok:['oto'],p:'温かい風を出して、ぬれた髪をかわかす',see:'中のファンが回って、風がふき出す',hear:'ゴーッという音がする',touch:'出てくる風が温かい／本体も少し温かくなる',f:'ドライヤーは「熱」と「運動（風）」の2つが目的。ゴーッという音は目的ではないので「むだ」なエネルギーじゃ。'},
+fan:{n:'扇風機',s:'fan',p:'羽根を回して風を送り、すずしくする',see:'羽根がくるくる回っている',hear:'ブーンという小さな音がする',touch:'しばらく使うと、モーターのあたりがほんのり温かい',in:'den',main:['und'],req:['net'],ok:['net','oto'],f:'羽根を回すのはモーター。回るときにこすれて、少し熱や音も出ている。ずっと回した扇風機のモーター部分がほんのり温かいのはそのためじゃ。'},
+tv:{n:'テレビ',s:'tv',p:'映像を映して、声や音楽を流す',see:'画面が明るく光って、映像が映る',hear:'スピーカーから声や音楽が聞こえる',touch:'テレビの裏側がほんのり温かい',in:'den',main:['hik','oto'],req:['net'],ok:['net'],f:'画面の光と、スピーカーの音。役に立つエネルギーが2つもある！でも、テレビの裏がほんのり温かいのは、電気の一部が熱になっている証拠じゃ。'},
+vac:{n:'そうじ機',s:'vac',p:'中のモーターを回して空気を吸いこみ、ごみを集める',see:'ごみがどんどん吸いこまれていく',hear:'ゴーッという大きな音がする',touch:'使ったあと、本体がほんのり温かい',in:'den',main:['und'],req:['oto'],ok:['oto','net'],f:'モーターで空気を動かして、ごみを吸いこむ。あの大きな音は、目的ではない「むだ」なエネルギーなんじゃ。'},
+stove:{n:'電気ストーブ',s:'stove',in:'den',main:['net'],req:['hik'],ok:['hik'],p:'部屋を温める',see:'中が赤く光る',hear:'音はほとんどしない',touch:'前に立つと熱い',f:'電気ストーブの目的は熱。赤く光るのは、目的ではないむだな光じゃ。'},
+spk:{n:'スピーカー',s:'spk',in:'den',main:['oto'],req:['net'],ok:['net'],p:'音楽や声を流す',see:'中の部品が細かくふるえている',hear:'音楽が聞こえる',touch:'長く使うと少し温かい',f:'スピーカーの目的は音。長く使うと温かくなるのは、むだな熱が出ているからじゃ。'},
+light:{n:'懐中電灯',s:'light',in:'kag',main:['hik'],req:['net'],ok:['net'],p:'暗いところを照らす',see:'明るく光る（コンセントのコードはない）',hear:'音はしない',touch:'長くつけると電球のあたりが少し温かい',f:'懐中電灯はコンセントを使わない。電池の中の化学エネルギーが、光に変わるんじゃ。'},
+ket:{n:'電気ケトル',s:'ket',p:'水を温めて、お湯をわかす',see:'湯気が出てくる（光ったり動いたりはしない）',hear:'わくときにコポコポ・シューと音がする',touch:'本体が熱くなる（中のお湯を温めている）',in:'den',main:['net'],req:[],ok:['oto'],f:'お湯をわかすための熱は「目的」のエネルギー！同じ熱でも、役に立っているか、むだかは家電によってちがうんじゃ。'},
+gas:{n:'ガスコンロ',s:'gas',in:'kag',main:['net'],req:['hik'],ok:['hik','oto'],p:'ガスを燃やして、なべを温める',see:'青いほのおが出て、少し光っている（コンセントにはさしていない）',hear:'ボーッという小さな音',touch:'ほのおのまわりがとても熱い（なべを温めている）',f:'ガスコンロは、ガスにたくわえられた<b>化学エネルギー</b>を燃やして熱に変える。電気ではなく、ガスからエネルギーをもらっているのがポイントじゃ。ほのおの光は目的ではないから、むだじゃな。'},
+inc:{n:'白熱電球',s:'inc',p:'部屋を明るくする',see:'明るく光る',hear:'音はしない',touch:'さわれないほど熱くなる',in:'den',main:['hik'],req:['net'],ok:['net'],f:'白熱電球は、電気の大部分が熱になってしまい、光になるのは1割ほどといわれる。さわれないほど熱くなるのはそのためじゃ。'},
+led:{n:'LED電球',s:'led',p:'部屋を明るくする',see:'明るく光る',hear:'音はしない',touch:'少し温かいが、白熱電球ほど熱くはならない',in:'den',main:['hik'],req:['net'],ok:['net'],f:'LEDも少しは熱を出すが、白熱電球よりずっと少ない。だから少ない電気で同じくらい明るくできるんじゃ。'}
+};
+const IC={den:'<path d="M13 2 5 14h6l-2 8 9-12h-6z" fill="currentColor"/>',hik:'<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2" stroke="currentColor" stroke-width="2"/>',net:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-2 2-6 1-10z" fill="currentColor"/>',oto:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15 8q3 4 0 8M18 5q6 7 0 14" stroke="currentColor" stroke-width="2" fill="none"/>',und:'<path d="M20 12a8 8 0 1 1-3-6.2" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M14 2h6v6z" fill="currentColor"/>',kag:'<rect x="3" y="7" width="16" height="10" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><rect x="19" y="10" width="3" height="4" fill="currentColor"/><rect x="5" y="9" width="7" height="6" fill="currentColor"/>'};
+const ED={den:'コンセント・電池から',hik:'明るくする',net:'温める',oto:'聞こえる',und:'動く・回る',kag:'電池・ガス・食べ物'};
+const EX={den:'コンセントや電池から来るエネルギー。家電の多くはこれで動く。',hik:'まわりを明るくするエネルギー。電灯・テレビの画面・太陽。',net:'ものを温めるエネルギー。さわると温かい・熱いもの。',oto:'空気をふるわせて耳に届くエネルギー。スピーカー・楽器。',und:'ものが動いたり回ったりするエネルギー。風・車・モーター。',kag:'電池・ガス・食べ物などにたくわえられているエネルギー。'};
+const ic=k=>`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const LAB=[
+{id:'fan',n:'扇風機',c:'形は風車にそっくり…',s:'fan',a:['den','und']},
+{id:'bat',n:'乾電池',c:'中の薬品の反応で電気を出す',s:'bat',a:['kag','den'],g:1,r:0,why:'電池の中の薬品は、使うとなくなってしまう。'},
+{id:'sol',n:'太陽光発電',c:'光電池（ソーラーパネル）に太陽の光を当てる',s:'sol',a:['hik','den'],g:1,r:1,why:'太陽の光は、毎日ふりそそぐ。'},
+{id:'wind',n:'風力発電',c:'風で大きな羽根（風車）を回す',s:'wind',a:['und','den'],g:1,r:1,why:'風は、自然の中で何度でもふく。'},
+{id:'hyd',n:'水力発電',c:'ダムから流れ落ちる水で水車を回す',s:'hyd',a:['und','den'],g:1,r:1,why:'雨がふれば、また水がたまる。'},
+{id:'geo',n:'地熱発電',c:'地下の熱い蒸気でタービンを回す',s:'geo',a:['net','den'],g:1,r:1,why:'地球の中の熱は、ずっと生まれ続けている。'}];
+const ITEMS=[['glass','サーモメガネ'],['key','研究室のかぎ'],['bolt','手回し発電機']];
+
+/* ---------- 状態 ---------- */
+let st,t0,tick,AC;
+const $=id=>document.getElementById(id);
+function LIV_SHUF(){const a=['tv','fan','vac'];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function reset(){st={room:null,items:{},lit:{},done:{},miss:0,r1:0,liar:null,pick:new Set(),th:false,acc:false,slots:LAB.map(()=>[null,null]),act:[0,0],labOk:false,turn:0}}
+reset();
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
+function inv(){$('inv').innerHTML=ITEMS.map(([k,n])=>`<span class="it ${st.items[k]?'on':''}">${S[k]}${n}</span>`).join('')}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function chip(k,cls,attr){return `<button class="chip ${cls||''}" style="--c:var(${E[k][1]})" ${attr||''}>${ic(k)}<span>${E[k][0]}<small>${ED[k]}</small></span></button>`}
+function tag(k,l){return `<span class="tag ${l?'loss':''}" style="--c:var(${E[k][1]})">${ic(k)}${E[k][0]}</span>`}
+/* 変換の図：入る → 家電 → 役に立つ／むだ。null=まだ分からない、[]=なし */
+function diag(o){const box=(lbl,ks,key,l)=>`<div class="db ${key} ${o.hl===key?'hl':''}"><small>${lbl}</small><div class="dv">${ks===null?'<span class="qm">？</span>':ks.length?ks.map(k=>tag(k,l)).join(''):'<span class="qm s">なし</span>'}</div></div>`;
+ const pc=o.in?`var(${E[o.in][1]})`:'#ffffff55',pipe=`<div class="pipe" style="--c:${pc}"><i></i><i></i><i></i></div>`;
+ return `<div class="dg">${box('① 入るエネルギー',o.in?[o.in]:null,'in')}${pipe}<div class="dapp">${o.svg}<b>${o.name}</b></div>${pipe}<div class="douts">${box('② 役に立つエネルギー',o.main,'main')}${box('③ むだに出てしまうエネルギー',o.loss,'loss',1)}</div></div>`}
+
+/* ---------- 音（録音テープ） ---------- */
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();return AC}catch(e){return null}}
+function noise(c,d){const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s}
+function env(c,g,v,d){const t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.25);g.gain.setValueAtTime(v,t+d-.3);g.gain.linearRampToValueAtTime(0,t+d)}
+const SND={
+fan(){const c=ac();if(!c)return;const d=2.4,n=noise(c,d),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+ f.type='bandpass';f.frequency.value=380;f.Q.value=.8;o.frequency.value=100;l.frequency.value=4;lg.gain.value=.06;l.connect(lg);lg.connect(g.gain);
+ n.connect(f);f.connect(g);o.connect(og);og.connect(g);g.connect(c.destination);og.gain.value=.25;env(c,g,.35,d);n.start();o.start();l.start();n.stop(c.currentTime+d);o.stop(c.currentTime+d);l.stop(c.currentTime+d)},
+tv(){const c=ac();if(!c)return;[[784,0],[988,.18],[1175,.36],[1568,.54],[1175,.9],[1568,1.08]].forEach(([fq,t])=>{const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=fq;g.gain.setValueAtTime(.07,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.17);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)});
+ const n=noise(c,.5),g=c.createGain();g.gain.value=.05;n.connect(g);g.connect(c.destination);n.start(c.currentTime+1.4)},
+vac(){const c=ac();if(!c)return;const d=2.4,n=noise(c,d),f=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain();
+ f.type='highpass';f.frequency.value=1800;o.type='sawtooth';o.frequency.setValueAtTime(200,c.currentTime);o.frequency.linearRampToValueAtTime(420,c.currentTime+.8);og.gain.value=.05;
+ n.connect(f);f.connect(g);o.connect(og);og.connect(g);g.connect(c.destination);env(c,g,.55,d);n.start();o.start();o.stop(c.currentTime+d)},
+ding(){const c=ac();if(!c)return;[523,659,784,1047].forEach((fq,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=fq;g.gain.setValueAtTime(.12,c.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.09+.5);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.09);o.stop(c.currentTime+i*.09+.5)})},
+boo(){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(220,c.currentTime);o.frequency.linearRampToValueAtTime(150,c.currentTime+.3);g.gain.setValueAtTime(.15,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.4)}
+};
+const TAPE=['fan','tv','vac'];
+
+/* ---------- 変換カード（3ステップ） ---------- */
+let cur,sel,cb,step;
+const QS=[
+ {r:'in',t:'① 入るエネルギー',q:a=>`${a.n}は、<b>何からエネルギーをもらって</b>動いている？`,sub:'何につながっている？ コンセント？ 電池？ ガス？',multi:0},
+ {r:'main',t:'② 役に立つエネルギー',q:a=>`${a.n}は「<b>${a.p}</b>」ための道具。<br>そのために出しているエネルギーは？`,sub:'観察メモの「見る」「聞く」「さわる」のうち、目的に合うものを選ぼう（いくつでも）',multi:1},
+ {r:'loss',t:'③ むだに出てしまうエネルギー',q:a=>`目的ではないのに、${a.n}から<b>出てしまっている</b>エネルギーは？`,sub:'観察メモをもう一度読もう。目的（②）で選んだものは入れないよ。なければ「なし」',multi:1}];
+function openCard(k,done){cur=A[k];cb=done;sel={in:null,main:new Set(),loss:new Set(),none:false};step=0;drawCard();$('md').classList.add('on')}
+function drawCard(){const a=cur,q=QS[step];
+ const keys=q.r==='main'?EK.filter(k=>k!==a.in):q.r==='loss'?EK.filter(k=>k!==a.in&&!a.main.includes(k)):EK;
+ const isSel=k=>q.multi?sel[q.r].has(k):sel.in===k;
+ $('cd').innerHTML=`<div class="chd">${S[a.s]}<div><h2>${a.n}${a.s==='dry'?'（練習）':''}</h2><p>エネルギー変換カード　ステップ ${step+1} / 3</p></div></div>
+ ${diag({in:step>0?a.in:null,svg:S[a.s],name:a.n,main:step>1?a.main:null,loss:null,hl:q.r})}
+ <div class="obs"><b>観察メモ</b><div><span class="sn">見る</span>${a.see}</div><div><span class="sn">聞く</span>${a.hear}</div><div><span class="sn">さわる</span>${a.touch}</div></div>
+ <div class="row" id="rw"><h4>${q.t}</h4><p class="qq">${q.q(a)}</p><p class="qs">${q.sub}</p>
+ <div class="chips">${keys.map(k=>chip(k,isSel(k)?'sel':'',`data-k="${k}"`)).join('')}${q.r==='loss'?`<button class="chip none ${sel.none?'sel':''}" style="--c:#ddd" data-k="none"><span>なし<small>何も出ていない</small></span></button>`:''}</div></div>
+ <div class="cft"><div class="msg" id="cm" aria-live="polite"></div><button class="btn" id="chk">決定</button></div>`;
+ $('cd').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  if(k==='none'){sel.none=!sel.none;sel.loss.clear()}else if(!q.multi)sel.in=sel.in===k?null:k;else{sel[q.r].has(k)?sel[q.r].delete(k):sel[q.r].add(k);if(q.r==='loss')sel.none=false}
+  b.parentNode.querySelectorAll('.chip').forEach(x=>{const kk=x.dataset.k;x.classList.toggle('sel',kk==='none'?sel.none:isSel(kk))});$('rw').classList.remove('ng')});
+ $('chk').onclick=check;$('cd').scrollTop=0}
+function check(){const a=cur,q=QS[step],eq=(s,arr)=>s.size===arr.length&&arr.every(x=>s.has(x));let ok,m='';
+ if(step===0){ok=sel.in===a.in;if(!sel.in)return say('エネルギーを1つ選んでから「決定」をおそう');m=a.in==='kag'?'この家電はコンセントにさしていないぞ。燃やしているガスには、何のエネルギーがたくわえられていた？':'コンセントにさして使う家電じゃな。コンセントから来るエネルギーは何だったかな？'}
+ if(step===1){if(!sel.main.size)return say('役に立つエネルギーを選んでから「決定」をおそう');ok=eq(sel.main,a.main);
+  m=[...sel.main].some(k=>!a.main.includes(k))?`「${a.p}」ために必要かな？ 目的に関係ないものが入っていないか見直そう`:'まだあるぞ！ 目的のために出しているものが、もう1つある'}
+ if(step===2){if(!sel.loss.size&&!sel.none)return say('むだなエネルギーを選ぶか、「なし」を選んでから「決定」をおそう');
+  ok=a.req.every(x=>sel.loss.has(x))&&[...sel.loss].every(x=>a.ok.includes(x));
+  m=a.req.some(x=>!sel.loss.has(x))?'観察メモの「さわる」「聞く」をよく読もう。目的ではないのに出ているものがあるぞ':'それは、この家電からは出ていないかも。観察メモを見直そう'}
+ const r=$('rw');r.classList.remove('ok','ng');void r.offsetWidth;
+ if(!ok){r.classList.add('ng');st.miss++;SND.boo();return say(m)}
+ SND.ding();if(step<2){step++;drawCard();$('cm').className='msg good';$('cm').textContent='正解！ 次のステップへ';return}
+ st.done[a.s]=1;result()}
+function say(t){$('cm').className='msg';$('cm').textContent=t}
+function result(){const a=cur,loss=[...sel.loss];
+ $('cd').innerHTML=`<div class="chd">${S[a.s]}<div><h2>${a.n}：カード完成！</h2><p>エネルギーはこう変わっていた</p></div></div>
+ ${diag({in:a.in,svg:S[a.s],name:a.n,main:a.main,loss})}
+ <p class="sum">${a.n}は、<b>${E[a.in][0]}</b>エネルギーを、<b>${a.main.map(k=>E[k][0]).join('と')}</b>エネルギーに変えている。${loss.length?`そのとき、<b>${loss.map(k=>E[k][0]).join('と')}</b>がむだに出てしまう。`:'むだなエネルギーはほとんど出ていない。'}</p>
+ <p class="fact"><b>おじいちゃんのメモ：</b>${a.f}</p><div class="cft"><span></span><button class="btn" id="cok">OK</button></div>`;
+ $('cok').onclick=()=>{$('md').classList.remove('on');cb&&cb()};$('cok').focus()}
+
+/* ---------- おじいちゃんの授業 ---------- */
+const SENSE=[['見る','光っている？ 動いている？','hik','und'],['聞く','音がする？','oto'],['さわる','温かい？ 熱い？','net']];
+const lamp=o=>diag(Object.assign({svg:S.inc,name:'電球'},o));
+const PAGES=[
+ ['エネルギーって何だろう？',`<p>ものを<b>動かしたり、光らせたり、温めたり、音を出したり</b>できる「もと」のことを、<b>エネルギー</b>という。エネルギーには、いろいろな種類があるんじゃ。</p><div class="eg">${EK.map(k=>`<div style="--c:var(${E[k][1]})">${ic(k)}<b>${E[k][0]}</b><span>${EX[k]}</span></div>`).join('')}</div>`],
+ ['家電は、エネルギーを「変身」させる機械',`${lamp({in:'den',main:['hik'],loss:null,hl:''})}<p>電球は、コンセントからもらった<b>電気</b>エネルギーを、<b>光</b>エネルギーに変身させている。</p><p>このように、エネルギーがほかの種類に変わることを<b>エネルギー変換</b>という。これから、変換を「入る」「役に立つ」「むだ」の3つに分けて調べるぞ。</p>`],
+ ['① 入るエネルギー',`${lamp({in:'den',main:null,loss:null,hl:'in'})}<p>家電が<b>もらうエネルギー</b>のこと。家電の「ごはん」のようなものじゃ。</p><p>コンセントにさして使う家電なら、入ってくるのは<b>電気</b>。電池で動くおもちゃなら、電池にたくわえた<b>化学</b>エネルギーじゃ。</p><p class="key">考え方：「何からエネルギーをもらって動いている？」</p>`],
+ ['② 役に立つエネルギー',`${lamp({in:'den',main:['hik'],loss:null,hl:'main'})}<p>その家電を<b>使う目的</b>になっているエネルギーのこと。</p><p>電球は「部屋を明るくしたい」から使う。だから<b>光</b>が役に立つエネルギーじゃ。テレビのように、目的が2つ（光と音）ある家電もあるぞ。</p><p class="key">考え方：「この家電は、何をするための道具？」</p>`],
+ ['③ むだに出てしまうエネルギー',`${lamp({in:'den',main:['hik'],loss:['net'],hl:'loss'})}<p><b>目的ではないのに、出てしまう</b>エネルギーのこと。</p><p>電球をしばらくつけると、さわれないほど熱くなる。明るくしたいだけなのに<b>熱</b>も出ている。この熱が「むだ」じゃ。もらった電気のすべてが、役に立つわけではないんじゃな。</p><p class="key">考え方：「目的ではないのに、出ているものは？」</p>`],
+ ['見つけ方のコツ：体で感じてみよう',`<div class="sense">${SENSE.map(([n,q,...ks])=>`<div><b class="sn">${n}</b><p>${q}</p><div>${ks.map(k=>tag(k)).join(' ')}</div></div>`).join('')}</div><p>家電を調べるときは、<b>観察メモ</b>の「見る・聞く・さわる」を読んで、どのエネルギーが出ているか考えよう。</p><p>出ているものが見つかったら、「それは目的？ それとも目的ではない？」と分けると、②と③に仕分けできるぞ。</p>`],
+ ['さあ、練習してみよう',`<div class="dapp big">${S.dry}<b>ドライヤー</b></div><p>まずは<b>ドライヤー</b>で練習じゃ。カードは3つのステップで1つずつ進む。まちがえてもヒントが出るから安心せい。</p>`]];
+let pg=0;
+function learn(){show('s-learn');drawLearn()}
+function drawLearn(){const [h,b]=PAGES[pg],last=pg===PAGES.length-1;
+ $('lp').innerHTML=`<div class="dots">${PAGES.map((_,i)=>`<i class="${i===pg?'on':i<pg?'past':''}"></i>`).join('')}</div><h2>${h}</h2>${b}`;
+ $('lb').disabled=pg===0;$('lnx').textContent=last?'ドライヤーで練習する':'つぎへ';window.scrollTo(0,0)}
+function zukan(){$('md').classList.add('on');$('cd').innerHTML=`<div class="chd"><svg viewBox="0 0 100 100"><use href="#gp"/></svg><div><h2>エネルギー図鑑</h2><p>いつでも見返してよいぞ</p></div></div>${PAGES[0][1]}${lamp({in:'den',main:['hik'],loss:['net'],hl:''})}<p class="sum">① <b>入る</b>：家電がもらうエネルギー　② <b>役に立つ</b>：使う目的のエネルギー　③ <b>むだ</b>：目的ではないのに出てしまうエネルギー</p><div class="cft"><span></span><button class="btn" id="cok">とじる</button></div>`;$('cok').onclick=()=>$('md').classList.remove('on')}
+
+/* ---------- 家の地図 ---------- */
+const ROOMS=[
+{id:'liv',n:'リビング',d:'しゃべる家電の中から、うそつきを見破る',need:null},
+{id:'kit',n:'台所',d:'サーモメガネで「熱のむだ」の犯人をさがす',need:'glass'},
+{id:'lab',n:'屋根裏の研究室',d:'発電の黒板と、おじいちゃんの最後の発明',need:'key'}];
+function map(){inv();const order=[ROOMS[2],ROOMS[0],ROOMS[1]];
+ $('rooms').innerHTML=order.map(r=>{const lock=r.need&&!st.items[r.need],lit=st.lit[r.id];
+  return `<button class="room ${r.id} ${lock?'locked':''} ${lit?'lit':''}" data-id="${r.id}" ${lock?'aria-disabled="true"':''}><h3>${r.n}</h3><p>${r.d}</p><span class="st">${lit?'解決！':lock?'🔒 '+ITEMS.find(i=>i[0]===r.need)[1]+'が必要':'調べる'}</span></button>`}).join('');
+ $('rooms').querySelectorAll('.room').forEach(b=>b.onclick=()=>{if(b.classList.contains('locked')){b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');return}room(b.dataset.id)});
+ $('roofwin').setAttribute('fill',st.lit.lab?'#ffd84a':'#1d1630');show('s-map')}
+
+/* ---------- 部屋 ---------- */
+function appBtn(k,extra){const a=A[k]||LAB.find(x=>x.id===k);return `<button class="app ${st.done[k]?'done':''}" data-k="${k}">${extra||''}${S[a.s]}<span>${a.n}</span></button>`}
+function room(id){st.room=id;$('rt').textContent=ROOMS.find(r=>r.id===id).n;show('s-room');({liv,kit,lab})[id]()}
+function light(sc){sc.onpointermove=e=>{const r=sc.getBoundingClientRect();sc.style.setProperty('--mx',(e.clientX-r.left)+'px');sc.style.setProperty('--my',(e.clientY-r.top)+'px')}}
+function reward(it,txt,rid){st.items[it]=1;st.lit[rid]=1;inv();SND.ding();
+ $('md').classList.add('on');$('cd').innerHTML=`<div class="chd">${S[it]}<div><h2>${ITEMS.find(i=>i[0]===it)[1]}を手に入れた！</h2><p>${ROOMS.find(r=>r.id===rid).n}に明かりがもどった</p></div></div><p class="fact">${txt}</p><div class="cft"><span></span><button class="btn" id="cok">家の地図へ</button></div>`;
+ $('cok').onclick=()=>{$('md').classList.remove('on');map()}}
+
+/* うそつき家電（上級）：各家電が変換をまるごと証言。うそは1か所だけまちがっている */
+const TR={
+ tv:{say:'画面の光と、スピーカーの音の両方が目的。裏が温かいのは、むだな熱だよ。',in:'den',main:['hik','oto'],loss:['net'],L:[
+  {pt:'main',main:['hik'],loss:['oto','net'],say:'ぼくの目的は映像を見せること。音はおまけの、むだなエネルギーだよ。',x:'テレビは映像を見るだけでなく、音を聞くための道具でもある。音も役に立つエネルギーじゃ。'},
+  {pt:'loss',loss:[],say:'ぼくはもらった電気を、全部光と音に変えているよ。むだはゼロ！',x:'テレビの裏側は温かい。むだな熱が出ている証拠じゃ。むだがゼロの家電はない。'}]},
+ fan:{say:'目的は羽根を回す運動。モーターの熱と、ブーンという音はむだだよ。',in:'den',main:['und'],loss:['net','oto'],L:[
+  {pt:'loss',loss:[],say:'電気は全部、羽根を回す運動になるんだ。だからむだはないよ。',x:'しばらく使うとモーターが温かくなり、音もする。むだな熱と音が出ているんじゃ。'},
+  {pt:'main',main:['und','net'],loss:['oto'],say:'モーターが温かくなるのも、ぼくの仕事のうち。熱も目的だよ。',x:'扇風機は「すずしくする」道具。温まるのは目的とは反対！ 熱はむだじゃ。'}]},
+ vac:{say:'コンセントの電気で、空気を吸いこむ運動をするよ。大きな音と熱はむだなんだ。',in:'den',main:['und'],loss:['oto','net'],L:[
+  {pt:'main',main:['und','oto'],loss:['net'],say:'大きな音は、しっかり吸っている証拠。だから音も目的だよ。',x:'ごみを吸うのに音は必要ない。音が小さいほうがうれしいはず。音はむだじゃ。'},
+  {pt:'in',in:'und',say:'人が押して動かす運動エネルギーで、ごみを吸っているんだ。',x:'押すのは移動のため。吸いこむ力はモーターが作っていて、そのエネルギーはコンセントの電気じゃ。'}]},
+ stove:{say:'赤く光るけど、目的は部屋を温めること。光のほうがむだなんだ。',in:'den',main:['net'],loss:['hik'],L:[
+  {pt:'main',main:['hik','net'],loss:[],say:'赤く光るのも目的。光と熱の2つで部屋を温めているよ。',x:'ストーブは温める道具。明るくするためのものではないから、赤い光はむだじゃ。'},
+  {pt:'in',in:'net',say:'ぼくは部屋の熱を集めて、強くしてから出しているんだ。',x:'電気ストーブはコンセントにさして使う。入るのは電気じゃ。'}]},
+ spk:{say:'音楽を流すのが目的。長く使うと少し温かくなるのは、むだな熱だよ。',in:'den',main:['oto'],loss:['net'],L:[
+  {pt:'loss',loss:['hik'],say:'音を出すとき、むだに光も出てしまうんだ。',x:'スピーカーは光っていない。むだに出ているのは光ではなく熱じゃ。'},
+  {pt:'loss',loss:[],say:'ぼくの電気は全部、音になる。むだはひとつもないよ。',x:'長く使うと温かくなる。むだな熱が出ているんじゃ。'}]},
+ light:{say:'コンセントはいらない。電池の化学エネルギーで光るよ。少し熱もむだに出るんだ。',in:'kag',main:['hik'],loss:['net'],L:[
+  {pt:'in',in:'den',say:'ぼくはコンセントの電気をもらって光っているよ。',x:'懐中電灯にコードはない。エネルギーのもとは、電池にたくわえられた化学エネルギーじゃ。'},
+  {pt:'main',main:['hik','net'],loss:[],say:'光と熱の両方が目的。熱で手を温めてくれるんだ。',x:'懐中電灯は照らすための道具。温かくなるのは目的ではない、むだな熱じゃ。'}]}};
+const ROUNDS=[
+ {t:'ラウンド1',set:['tv','fan','stove','light'],n:[1],hint:'うそつきは1台'},
+ {t:'ラウンド2',set:['vac','spk','tv','stove'],n:[2],hint:'うそつきは2台'},
+ {t:'ラウンド3',set:['fan','vac','spk','light'],n:[1,2],hint:'うそつきは何台いるか…ひみつじゃ'}];
+const PT={in:'① 入るエネルギー',main:'② 役に立つエネルギー',loss:'③ むだなエネルギー'};
+function LIV_SHUF(){return ROUNDS.map(r=>{const sh=[...r.set].sort(()=>Math.random()-.5),n=r.n[Math.floor(Math.random()*r.n.length)],m={};sh.slice(0,n).forEach(k=>m[k]=Math.floor(Math.random()*2));return m})}
+function claim(k,lie){const t=TR[k],c=lie!=null?Object.assign({},t,t.L[lie]):t;
+ const tg=(ks,l)=>ks.length?ks.map(x=>tag(x,l)).join(''):'<span class="qm s">なし</span>';
+ return {say:c.say,strip:`<div class="strip"><span><small>入る</small>${tg([c.in])}</span><span><small>役に立つ</small>${tg(c.main)}</span><span><small>むだ</small>${tg(c.loss,1)}</span></div>`}}
+function liv(){st.liar=st.liar||LIV_SHUF();const lit=st.lit.liv,ri=Math.min(st.r1,2),R=ROUNDS[ri],L=st.liar[ri],set=lit?ROUNDS[2].set:R.set;
+ st.pick=st.pick||new Set();
+ $('rb').innerHTML=`<div class="rg wide"><div class="scene liars ${lit?'lit':''}" id="sc">${set.map(k=>{const c=claim(k,lit?null:L[k]);return `<div class="lcol ${st.pick.has(k)?'pk':''}" data-k="${k}"><div class="bub">${c.say}${c.strip}</div>${appBtn(k)}<em class="stamp">うそつき？</em></div>`}).join('')}</div>
+ <div class="note"><h3>おじいちゃんのメモ①</h3>${lit?'<p>リビングの謎は解決ずみ！ 家電をタップすると、変換カードで復習できるぞ。</p>':`
+ <p>家電たちが、自分の<b>エネルギー変換</b>について話しておる。じゃが、<b>うそつき</b>がまじっている。うその証言は、①入る・②役に立つ・③むだ のどこか<b>1か所だけ</b>がまちがっておる。</p>
+ <div class="rnd">${ROUNDS.map((r,i)=>`<span class="${i<st.r1?'past':i===st.r1?'on':''}">${i+1}</span>`).join('')}<b>${R.t}：${R.hint}</b></div>
+ <p class="key">うそつきだと思う家電を<b>すべて</b>タップして印をつけ、「指名する」をおせ！</p>
+ <div class="choices"><button class="btn" id="acc">指名する（<span id="pc">${st.pick.size}</span>台）</button></div>
+ <details class="memo"><summary>観察メモを見る</summary>${set.map(k=>`<div><b>${A[k].n}</b>　見る：${A[k].see}／聞く：${A[k].hear}／さわる：${A[k].touch}</div>`).join('')}</details>`}
+ <div class="msg" id="m1" aria-live="polite"></div></div></div>`;
+ light($('sc'));
+ $('sc').querySelectorAll('.lcol').forEach(c=>c.querySelector('.app').onclick=()=>{const k=c.dataset.k;
+  if(lit)return openCard(k);
+  st.pick.has(k)?st.pick.delete(k):st.pick.add(k);c.classList.toggle('pk',st.pick.has(k));$('pc').textContent=st.pick.size});
+ if(lit)return;
+ $('acc').onclick=()=>{const liars=Object.keys(L);if(!st.pick.size)return $('m1').textContent='うそつきだと思う家電をタップしてから指名しよう';
+  const hit=[...st.pick].filter(k=>L[k]!=null).length,ok=hit===liars.length&&st.pick.size===liars.length;
+  if(!ok){st.miss++;SND.boo();$('m1').className='msg';$('m1').innerHTML=`ざんねん！ 指名した${st.pick.size}台のうち、本物のうそつきは<b>${hit}台</b>。<br>証言の「入る・役に立つ・むだ」を観察メモと1つずつ見くらべよう。`;return}
+  SND.ding();whyLie(liars,0)}}
+function whyLie(liars,i){const k=liars[i],v=st.liar[st.r1][k],lie=TR[k].L[v],a=A[k],c=claim(k,v),t=claim(k,null);$('md').classList.add('on');
+ $('cd').innerHTML=`<div class="chd">${S[a.s]}<div><h2>うそつきは${a.n}！</h2><p>うそつき ${i+1} / ${liars.length}</p></div></div>
+ <div class="bub lie2">${c.say}${c.strip}</div>
+ <div class="row" id="rw"><h4>どこがうそ？</h4><p class="qq">証言の中で、まちがっている部分を1つ選べ</p><div class="choices">${Object.keys(PT).map(p=>`<button class="btn sub" data-p="${p}">${PT[p]}</button>`).join('')}</div></div>
+ <div class="cft"><div class="msg" id="cm" aria-live="polite"></div><span></span></div>`;
+ $('cd').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p!==lie.pt){st.miss++;SND.boo();b.disabled=true;return say('そこは本当みたいじゃ。観察メモを思い出して、ほかの部分を見てみよう')}
+  SND.ding();$('cd').innerHTML=`<div class="chd">${S[a.s]}<div><h2>見破った！ うそは${PT[lie.pt]}</h2><p>${a.n}の本当の証言</p></div></div>
+  <div class="bub lie2 x">${c.say}${c.strip}</div><div class="bub ok">${t.say}${t.strip}</div>
+  <p class="fact"><b>おじいちゃんのメモ：</b>${lie.x}</p><div class="cft"><span></span><button class="btn" id="cok">${i<liars.length-1?'次のうそつきへ':st.r1<2?'次のラウンドへ':'リビングの謎を解く'}</button></div>`;
+  $('cok').onclick=()=>{if(i<liars.length-1)return whyLie(liars,i+1);$('md').classList.remove('on');st.r1++;st.pick=new Set();
+   if(st.r1>=3)reward('glass','うそつき家電をすべて見破った！ このメガネをかけると、ものが出している「熱」が色で見える。台所で使ってみるのじゃ！','liv');else liv()};$('cok').focus()})}
+
+function kit(){const all=['ket','gas','inc','led'].every(k=>st.done[k]),lit=st.lit.kit,H={ket:'h3',gas:'h3',inc:'h3',led:'h1'};
+ $('rb').innerHTML=`<div class="rg ${st.th?'thermo':''}" id="rg"><div class="scene ${lit?'lit':''}" id="sc"><div class="scale">低<i></i>高</div>${['ket','gas','inc','led'].map(k=>appBtn(k,`<div class="heat ${H[k]}"></div>`)).join('')}</div>
+ <div class="note"><h3>おじいちゃんのメモ②</h3><p>この台所に、<b>役に立たないのに熱をいちばん出している犯人</b>がおる。サーモメガネで熱を見て、家電を1つずつ調べるのじゃ。</p>
+ <div class="task"><button class="btn sub" id="th" style="background:#5b3b8f;color:#fff">${st.th?'メガネを外す':'サーモメガネをかける'}</button>
+ <div class="msg" id="m2" aria-live="polite">${lit?'台所の謎は解決ずみ！':all?'さあ、推理の時間じゃ。犯人はだれだ？':'4つの家電をタップして調べよう（'+['ket','gas','inc','led'].filter(k=>st.done[k]).length+'/4）'}</div>
+ ${all&&!lit?`<div class="choices">${['ket','gas','inc','led'].map(k=>`<button class="btn sub" data-a="${k}">${A[k].n}</button>`).join('')}</div>`:''}</div></div></div>`;
+ light($('sc'));
+ $('th').onclick=()=>{st.th=!st.th;kit()};
+ $('sc').querySelectorAll('.app').forEach(b=>b.onclick=()=>openCard(b.dataset.k,kit));
+ $('rb').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;
+  if(k==='inc')return reward('key','犯人は白熱電球！光るための道具なのに、電気の大部分を熱にしてしまう。ケトルやガスコンロも熱いが、その熱は「目的」じゃったな。','kit');
+  st.miss++;SND.boo();$('m2').className='msg';$('m2').textContent=k==='ket'?'ケトルは熱いけど…その熱は「お湯をわかす」という目的のエネルギーでは？':k==='gas'?'ガスコンロの熱は「なべを温める」という目的のエネルギーでは？':'LEDはメガネで見ると…あまり熱くないぞ。'})}
+
+function lab(){if(st.labOk)return crank();const N=LAB.length;
+ $('rb').innerHTML=`<div class="rg"><div><div class="board" id="bd">${LAB.map((m,i)=>`<div class="mrow" id="mr${i}">${S[m.s]}<div><b>${m.n}</b><small>${m.c}</small></div><button class="slot" data-i="${i}" data-j="0">？</button><span class="arr">→</span><button class="slot" data-i="${i}" data-j="1">？</button><span class="lt"></span></div>`).join('')}</div>
+ <div class="pal" id="pal">${EK.map(k=>chip(k,'',`data-k="${k}"`)).join('')}</div></div>
+ <div class="note"><h3>おじいちゃんのメモ③</h3><p>黒板の矢印が消えてしもうた。<b>それぞれの機械が「何のエネルギーを、何のエネルギーに変えるか」</b>を書きもどせ。</p><p>ヒント：黒板の説明を読もう。<b>何を当てたり、回したりしているか</b>に注目じゃ。扇風機だけは仲間はずれじゃぞ。</p><p>全部のランプがつくと、発明品の箱が開く。</p>
+ <div class="task"><div class="lamps" id="lamps">${LAB.map(()=>'<span></span>').join('')}</div><button class="btn" id="lc">答え合わせ</button><div class="msg" id="m3" aria-live="polite">黒板の「？」をタップしてから、下のエネルギーを選ぼう</div></div></div></div>`;
+ drawSlots();
+ $('bd').querySelectorAll('.slot').forEach(b=>b.onclick=()=>{st.act=[+b.dataset.i,+b.dataset.j];drawSlots()});
+ $('pal').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const[i,j]=st.act;st.slots[i][j]=b.dataset.k;$('mr'+i).classList.remove('ng');
+  let n=i*2+j+1;while(n<N*2&&st.slots[n>>1][n&1])n++;if(n<N*2)st.act=[n>>1,n&1];drawSlots()});
+ $('lc').onclick=()=>{let ok=0;LAB.forEach((m,i)=>{const r=$('mr'+i),g=st.slots[i][0]===m.a[0]&&st.slots[i][1]===m.a[1];r.classList.remove('ok','ng');void r.offsetWidth;r.classList.add(g?'ok':'ng');if(g)ok++;else st.slots[i]=[null,null]});
+  $('lamps').innerHTML=LAB.map((m,i)=>`<span class="${$('mr'+i).classList.contains('ok')?'on':''}"></span>`).join('');
+  if(ok===N){SND.ding();$('m3').className='msg good';$('m3').textContent='全部のランプがついた！';setTimeout(hatsuden,900)}
+  else{st.miss++;SND.boo();$('m3').className='msg';$('m3').textContent=`${ok}/${N} 正解。赤くゆれた行をもう一度考えよう`;drawSlots()}}}
+/* 発電の説明 → 再生可能エネルギーの仕分け */
+function hatsuden(){const G=LAB.filter(m=>m.g),fs=new Set();$('md').classList.add('on');
+ const arrow=m=>`${tag(m.a[0])} → ${tag(m.a[1])}`;
+ $('cd').innerHTML=`<div class="chd"><svg viewBox="0 0 100 100"><use href="#gp"/></svg><div><h2>これが「発電」じゃ！</h2><p>黒板を見くらべてみよう</p></div></div>
+ <div class="hz">${LAB.map(m=>`<div class="${m.g?'g':'x'}">${S[m.s]}<b>${m.n}</b><span>${arrow(m)}</span></div>`).join('')}</div>
+ <p class="sum">扇風機以外の5つは、どれも<b>最後が「電気」</b>になっている。<br>このように、<b>ほかのエネルギーから電気をつくること</b>を<b class="big">発電（はつでん）</b>という。<br>扇風機は反対に、電気を使って運動にしているから発電ではない。</p>
+ <div class="cft"><span></span><button class="btn" id="cok">わかった！</button></div>`;
+ $('cok').onclick=()=>{
+  const draw=()=>{$('cd').innerHTML=`<div class="chd"><svg viewBox="0 0 100 100"><use href="#gp"/></svg><div><h2>最後の問題</h2><p>再生可能エネルギーを見つけよ</p></div></div>
+  <p class="sum">発電に使うエネルギーのうち、<b>太陽・風・水の流れ・地球の熱</b>のように、<b>自然の中でくり返し生まれ、使ってもなくならない</b>ものを<b class="big">再生可能エネルギー</b>という。</p>
+  <div class="row" id="rw"><h4>再生可能エネルギーで発電しているのはどれ？</h4><p class="qs">あてはまるものを全部選ぼう</p><div class="hz pick">${G.map(m=>`<button class="${fs.has(m.id)?'sel':''}" data-k="${m.id}">${S[m.s]}<b>${m.n}</b></button>`).join('')}</div></div>
+  <div class="cft"><div class="msg" id="cm" aria-live="polite"></div><button class="btn" id="chk">決定</button></div>`;
+  $('cd').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;fs.has(k)?fs.delete(k):fs.add(k);b.classList.toggle('sel',fs.has(k));$('rw').classList.remove('ng')});
+  $('chk').onclick=()=>{if(!fs.size)return say('選んでから「決定」をおそう');const R=G.filter(m=>m.r).map(m=>m.id);
+   const ok=fs.size===R.length&&R.every(k=>fs.has(k)),r=$('rw');r.classList.remove('ng');void r.offsetWidth;
+   if(!ok){r.classList.add('ng');st.miss++;SND.boo();return say(fs.has('bat')?'乾電池の中の薬品は、使い終わったらどうなる？ 何度でも生まれるかな？':'まだあるぞ！ 自然の力を使っているものを全部選ぼう')}
+   SND.ding();$('cd').innerHTML=`<div class="chd"><svg viewBox="0 0 100 100"><use href="#gp"/></svg><div><h2>正解！ 箱が開いたぞ</h2><p>再生可能エネルギーのひみつ</p></div></div>
+   <div class="hz">${G.map(m=>`<div class="${m.r?'g':'x'}">${S[m.s]}<b>${m.n}</b><span>${m.r?'再生可能':'なくなる'}</span><small>${m.why}</small></div>`).join('')}</div>
+   <p class="fact"><b>おじいちゃんのメモ：</b>太陽光・風力・水力・地熱は、使ってもなくならない<b>再生可能エネルギー</b>じゃ。乾電池の化学エネルギーは、使うとなくなってしまう。さあ、箱の中の最後の発明を使ってみよ！</p>
+   <div class="cft"><span></span><button class="btn" id="cok">箱の中を見る</button></div>`;
+   $('cok').onclick=()=>{$('md').classList.remove('on');st.labOk=1;st.items.bolt=1;inv();crank()}}};
+  draw()}}
+function drawSlots(){$('bd').querySelectorAll('.slot').forEach(b=>{const i=+b.dataset.i,j=+b.dataset.j,k=st.slots[i][j];b.className='slot'+(k?' f':'')+(st.act[0]===i&&st.act[1]===j?' act':'');b.style.setProperty('--c',k?`var(${E[k][1]})`:'');b.textContent=k?E[k][0]:'？'})}
+
+function crank(){const GOAL=Math.PI*2*6;
+ $('rb').innerHTML=`<div class="crank"><div><svg class="w" id="cw" viewBox="0 0 300 300" role="img" aria-label="手回し発電機のハンドル"><circle cx="150" cy="150" r="128" fill="#32284f"/><circle cx="150" cy="150" r="128" fill="none" stroke="#ffd84a55" stroke-width="3" stroke-dasharray="6 10"/><circle cx="150" cy="150" r="70" fill="#e2a33a"/><circle cx="150" cy="150" r="20" fill="#555"/><g id="arm"><rect x="146" y="40" width="8" height="110" rx="4" fill="#888"/><circle cx="150" cy="40" r="22" fill="#c33" stroke="#fff" stroke-width="3"/></g></svg>
+ <p style="text-align:center;color:var(--mut);margin:6px 0">赤い持ち手をドラッグして、ぐるぐる回そう</p></div>
+ <div class="note"><h3>おじいちゃんの最後の発明</h3><p>これは<b>手回し発電機</b>じゃ。きみの腕の<b>運動エネルギー</b>を、<b>電気エネルギー</b>に変える。</p><p>運動から電気をつくる、これも立派な<b>発電</b>じゃ。思いきり回して、家に電気を取りもどせ！</p>
+ <div class="meter"><i id="mt"></i></div><div class="msg" id="m4" aria-live="polite">0%</div><button class="btn sub" id="hold" style="width:100%">回しにくいときは、ここを長押し</button></div></div>`;
+ const w=$('cw'),arm=$('arm');let ang=0,last=null,done=false;
+ const add=d=>{if(done)return;st.turn+=Math.abs(d);ang+=d;arm.setAttribute('transform',`rotate(${ang*180/Math.PI} 150 150)`);const p=Math.min(1,st.turn/GOAL);$('mt').style.width=p*100+'%';$('m4').textContent=Math.round(p*100)+'%'+(p>.5?' あと少し！':'');if(p>=1){done=true;finish()}};
+ const a=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
+ w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);last=a(e);ac()};
+ w.onpointermove=e=>{if(last===null)return;const n=a(e);let d=n-last;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;last=n;add(d)};
+ w.onpointerup=w.onpointercancel=()=>last=null;
+ let iv;const stop=()=>clearInterval(iv);$('hold').onpointerdown=()=>{stop();iv=setInterval(()=>add(.16),30)};$('hold').onpointerup=$('hold').onpointerleave=stop;
+ $('hold').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();add(.5)}}}
+
+/* ---------- エンディング ---------- */
+function finish(){clearInterval(tick);st.time=Date.now()-t0;st.lit.lab=1;SND.ding();setTimeout(()=>{map();setTimeout(ending,1800)},400)}
+const ZS=[
+['ついに家に電気がもどった！ では、ふだんの電気は、コンセントの先のどこから来ているのだろう…？',`<rect width="800" height="420" fill="#f1e6cc"/><rect x="300" y="120" width="200" height="200" rx="18" fill="#fff" stroke="#c9bb9a" stroke-width="4"/><rect x="350" y="170" width="18" height="50" rx="4" fill="#333"/><rect x="432" y="170" width="18" height="50" rx="4" fill="#333"/><circle cx="400" cy="270" r="16" fill="#333"/>`],
+['かべの中には電線が通っていて…',`<rect width="800" height="420" fill="#d8c9a6"/><rect x="0" y="0" width="260" height="420" fill="#f1e6cc"/><rect x="170" y="170" width="60" height="70" rx="8" fill="#fff"/><path d="M230 205 H520 V40" stroke="#4cc9ff" stroke-width="10" fill="none" class="w1"/><path d="M230 220 H540 V40" stroke="#333" stroke-width="10" fill="none"/>`],
+['家の外の電柱へ。電線は町じゅうにつながっている…',`<rect width="800" height="420" fill="#2a3b6e"/><rect y="320" width="800" height="100" fill="#1c2747"/>${[80,330,580].map(x=>`<rect x="${x}" y="230" width="110" height="90" fill="#ffd84a"/><path d="M${x-10} 230 L${x+55} 180 L${x+120} 230Z" fill="#4c3a75"/>`).join('')}${[250,500,740].map(x=>`<rect x="${x}" y="60" width="10" height="260" fill="#999"/><rect x="${x-30}" y="80" width="70" height="8" fill="#999"/>`).join('')}<path d="M0 90 Q130 120 255 84 Q380 120 505 84 Q630 120 745 84 L800 90" stroke="#4cc9ff" stroke-width="4" fill="none"/>`],
+['もっと遠く、山をこえた先に…？',`<rect width="800" height="420" fill="#1b1f44"/><path d="M0 300 L160 170 L300 300 L450 140 L620 300 L800 210 V420 H0Z" fill="#2c3466"/>${[120,330,540,740].map(x=>`<path d="M${x} 300 L${x-30} 120 L${x} 100 L${x+30} 120 Z" fill="none" stroke="#9aa3b8" stroke-width="5"/>`).join('')}<path d="M90 115 Q225 150 330 110 Q440 150 540 110 Q640 150 740 110" stroke="#4cc9ff" stroke-width="3" fill="none"/><circle cx="760" cy="300" r="70" fill="#ffd84a33"/><text x="760" y="325" text-anchor="middle" font-size="80" font-family="Dela Gothic One" fill="#ffd84a">？</text>`]];
+const TALK=['おお、ついにやったな！わしの最後の発明、手回し発電機で家に電気がもどったようじゃ。','今日、きみは家電たちが<b>電気やガス（化学）を光・熱・音・運動に変えている</b>こと、そして<b>目的のエネルギーのほかに、むだも出ている</b>ことを見つけた。','それから、ほかのエネルギーから電気をつくる<b>発電</b>と、太陽・風・水・地熱のようになくならない<b>再生可能エネルギー</b>も知ったな。','じゃがな…町じゅうの家やお店の電気を、手回しでまかなうのはとても無理じゃ。','ふだん使っている大量の電気は、いったいどこで、どうやって作られているのじゃろう？'];
+function ending(){show('s-end');$('fin').hidden=true;$('talk').hidden=false;let z=0,t=0;
+ const zs=()=>{$('zs').innerHTML=ZS[z][1];$('zc').textContent=ZS[z][0];$('zoom').animate?.([{transform:'scale(1.08)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:700})};
+ const tk=()=>{$('tl').innerHTML=TALK[t];$('tn').textContent=t<TALK.length-1?'つぎへ':'結果を見る'};zs();tk();
+ $('tn').onclick=()=>{if(t<TALK.length-1){t++;if(z<ZS.length-1){z++;zs()}tk()}else{z=ZS.length-1;zs();results()}}}
+function results(){$('talk').hidden=true;$('fin').hidden=false;
+ const nm=$('nm').value.trim();
+ $('res').innerHTML=`<div>名前・班<b style="font-size:20px">${nm?nm.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'):'—'}</b></div><div>クリアタイム<b>${fmt(st.time)}</b></div><div>まちがえた回数<b>${st.miss}回</b></div>`;
+ const tg=(ks,l)=>ks.map(k=>tag(k,l)).join(' ')||'—';
+ $('tb').innerHTML=Object.values(A).filter(a=>a.s!=='dry').map(a=>`<tr><td>${a.n}</td><td>${tg([a.in])}</td><td>${tg(a.main)}</td><td>${tg(a.req,1)}</td></tr>`).join('')+LAB.filter(m=>m.id!=='fan').map(m=>`<tr><td>${m.n}</td><td>${tg([m.a[0]])}</td><td>${tg([m.a[1]])}</td><td>—</td></tr>`).join('')}
+
+/* ---------- 開始 ---------- */
+function startGame(){t0=Date.now();clearInterval(tick);tick=setInterval(()=>$('tm').textContent='⏱ '+fmt(Date.now()-t0),500);st.miss=0;$('bar').hidden=false;map()}
+$('go').onclick=()=>{ac();reset();pg=0;$('bar').hidden=true;learn()};
+$('lb').onclick=()=>{if(pg>0){pg--;drawLearn()}};
+$('lnx').onclick=()=>{if(pg<PAGES.length-1){pg++;drawLearn()}else openCard('dry',startGame)};
+$('zk').onclick=zukan;
+$('back').onclick=map;
+$('again').onclick=()=>{$('bar').hidden=true;show('s-title')};
+}
+</script>
+</body>
+</html>
