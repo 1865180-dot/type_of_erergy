@@ -163,6 +163,14 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 .lcol.pk .stamp{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
 .lcol.pk .bub{box-shadow:0 0 0 4px #e2544f}
 .bub.lie2.x{background:#ffe1dc}.bub.lie2.x::before{content:"うそ";position:absolute;right:10px;top:8px;color:#e2544f;font-family:"Dela Gothic One";border:2px solid #e2544f;border-radius:6px;padding:0 6px}
+.tlab{display:none;position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:4;background:#000c;color:#fff;font-weight:900;padding:2px 10px;border-radius:8px;white-space:nowrap;font-size:14px}
+.thermo .tlab{display:block}
+.app.mk{box-shadow:0 0 0 4px #ff6b4a inset;background:#ff6b4a22}
+.app.mk::after{content:"熱い！";position:absolute;bottom:34px;right:4px;z-index:5;background:#ff6b4a;color:#fff;font-weight:900;font-size:13px;padding:1px 8px;border-radius:8px}
+.ksort{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed #5b3b8f44}
+.ksort small{display:block;font-size:13px;color:#5b3b8f}.ksort .btn{min-height:44px;padding:6px 12px;font-size:14px;box-shadow:none;background:#fff;color:#5b3b8f;border:2px solid #5b3b8f}
+.ksort .btn.on{background:#5b3b8f;color:#fff}
+.ksort .btn.on::before{content:"✓ "}
 /* 研究室：発電 */
 .mrow small{display:block;font-size:13px;opacity:.85;line-height:1.35}
 .lamps{display:flex;gap:10px;justify-content:center;margin:6px 0}.lamps span{width:30px;height:30px;border-radius:50%;background:#3b3550;box-shadow:inset 0 -4px 0 #0004}
@@ -347,7 +355,7 @@ const ITEMS=[['glass','サーモメガネ'],['key','研究室のかぎ'],['bolt'
 let st,t0,tick,AC;
 const $=id=>document.getElementById(id);
 function LIV_SHUF(){const a=['tv','fan','vac'];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function reset(){st={room:null,items:{},lit:{},done:{},miss:0,r1:0,liar:null,pick:new Set(),th:false,acc:false,slots:LAB.map(()=>[null,null]),act:[0,0],labOk:false,turn:0}}
+function reset(){st={room:null,items:{},lit:{},done:{},miss:0,r1:0,liar:null,pick:new Set(),k2:0,hot:new Set(),ks:{},th:false,acc:false,slots:LAB.map(()=>[null,null]),act:[0,0],labOk:false,turn:0}}
 reset();
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
 function inv(){$('inv').innerHTML=ITEMS.map(([k,n])=>`<span class="it ${st.items[k]?'on':''}">${S[k]}${n}</span>`).join('')}
@@ -513,18 +521,34 @@ function whyLie(liars,i){const k=liars[i],v=st.liar[st.r1][k],lie=TR[k].L[v],a=A
   $('cok').onclick=()=>{if(i<liars.length-1)return whyLie(liars,i+1);$('md').classList.remove('on');st.r1++;st.pick=new Set();
    if(st.r1>=3)reward('glass','うそつき家電をすべて見破った！ このメガネをかけると、ものが出している「熱」が色で見える。台所で使ってみるのじゃ！','liv');else liv()};$('cok').focus()})}
 
-function kit(){const all=['ket','gas','inc','led'].every(k=>st.done[k]),lit=st.lit.kit,H={ket:'h3',gas:'h3',inc:'h3',led:'h1'};
- $('rb').innerHTML=`<div class="rg ${st.th?'thermo':''}" id="rg"><div class="scene ${lit?'lit':''}" id="sc"><div class="scale">低<i></i>高</div>${['ket','gas','inc','led'].map(k=>appBtn(k,`<div class="heat ${H[k]}"></div>`)).join('')}</div>
- <div class="note"><h3>おじいちゃんのメモ②</h3><p>この台所に、<b>役に立たないのに熱をいちばん出している犯人</b>がおる。サーモメガネで熱を見て、家電を1つずつ調べるのじゃ。</p>
- <div class="task"><button class="btn sub" id="th" style="background:#5b3b8f;color:#fff">${st.th?'メガネを外す':'サーモメガネをかける'}</button>
- <div class="msg" id="m2" aria-live="polite">${lit?'台所の謎は解決ずみ！':all?'さあ、推理の時間じゃ。犯人はだれだ？':'4つの家電をタップして調べよう（'+['ket','gas','inc','led'].filter(k=>st.done[k]).length+'/4）'}</div>
- ${all&&!lit?`<div class="choices">${['ket','gas','inc','led'].map(k=>`<button class="btn sub" data-a="${k}">${A[k].n}</button>`).join('')}</div>`:''}</div></div></div>`;
+/* 台所：①熱いものを見つける → ②その熱は目的？むだ？ → ③犯人 */
+const KIT=['ket','gas','inc','led'],TEMP={ket:'約100℃',gas:'ほのお 1000℃以上',inc:'表面 約100℃',led:'約40℃'},HOT=['ket','gas','inc'],
+ PURP={ket:'お湯をわかす',gas:'なべを温める',inc:'部屋を明るくする'},WANT={ket:'mok',gas:'mok',inc:'mud'};
+function kit(){const lit=st.lit.kit,H={ket:'h3',gas:'h3',inc:'h3',led:'h1'};st.k2=st.k2||0;st.hot=st.hot||new Set();st.ks=st.ks||{};
+ const step=lit?3:!st.th?0:st.k2;
+ const steps=['サーモメガネをかける','熱い家電を見つける','その熱は目的？むだ？'];
+ let task='';
+ if(lit)task='<p>台所の謎は解決ずみ！ 家電をタップすると、変換カードで復習できるぞ。</p>';
+ else if(step===0)task=`<p class="key">まずは<b>サーモメガネ</b>をかけよう。熱いところほど<b>赤・黄色</b>に光って見えるぞ。</p><button class="btn" id="th">サーモメガネをかける</button>`;
+ else if(step===1)task=`<p class="key">熱くなっている家電を<b>すべて</b>タップして印をつけ、「決定」をおそう。</p><p style="font-size:14px">ヒント：温度の数字を見よう。体温（約36℃）に近いものは「少し温かい」くらいじゃ。</p><button class="btn" id="k1">決定（${st.hot.size}台）</button>`;
+ else task=`<p class="key">熱い家電は3台。それぞれの熱は<b>目的の熱</b>か、<b>むだな熱</b>か？</p>${HOT.map(k=>`<div class="ksort"><div><b>${A[k].n}</b><small>目的：${PURP[k]}</small></div><button class="btn sub ${st.ks[k]==='mok'?'on':''}" data-s="${k}" data-v="mok">目的の熱</button><button class="btn sub ${st.ks[k]==='mud'?'on':''}" data-s="${k}" data-v="mud">むだな熱</button></div>`).join('')}<button class="btn" id="k2" style="margin-top:6px">決定</button>`;
+ $('rb').innerHTML=`<div class="rg ${st.th?'thermo':''}" id="rg"><div class="scene ${lit?'lit':''}" id="sc"><div class="scale">低<i></i>高</div>${KIT.map(k=>appBtn(k,`<div class="heat ${H[k]}"></div><span class="tlab">${TEMP[k]}</span>`)).join('')}</div>
+ <div class="note"><h3>おじいちゃんのメモ②</h3><p>この台所に、<b>目的ではないのに熱を出している犯人</b>がおる。3つの手順で見つけるのじゃ。</p>
+ ${lit?'':`<div class="rnd">${steps.map((t,i)=>`<span class="${i<step?'past':i===step?'on':''}">${i+1}</span>`).join('')}<b>${steps[Math.min(step,2)]}</b></div>`}
+ <div class="task">${task}<div class="msg" id="m2" aria-live="polite"></div></div></div></div>`;
  light($('sc'));
- $('th').onclick=()=>{st.th=!st.th;kit()};
- $('sc').querySelectorAll('.app').forEach(b=>b.onclick=()=>openCard(b.dataset.k,kit));
- $('rb').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const k=b.dataset.a;
-  if(k==='inc')return reward('key','犯人は白熱電球！光るための道具なのに、電気の大部分を熱にしてしまう。ケトルやガスコンロも熱いが、その熱は「目的」じゃったな。','kit');
-  st.miss++;SND.boo();$('m2').className='msg';$('m2').textContent=k==='ket'?'ケトルは熱いけど…その熱は「お湯をわかす」という目的のエネルギーでは？':k==='gas'?'ガスコンロの熱は「なべを温める」という目的のエネルギーでは？':'LEDはメガネで見ると…あまり熱くないぞ。'})}
+ $('sc').querySelectorAll('.app').forEach(b=>{const k=b.dataset.k;if(step===1&&st.hot.has(k))b.classList.add('mk');
+  b.onclick=()=>{if(step===1){st.hot.has(k)?st.hot.delete(k):st.hot.add(k);b.classList.toggle('mk',st.hot.has(k));$('k1').textContent=`決定（${st.hot.size}台）`;return}
+   if(lit)openCard(k);else{$('m2').className='msg';$('m2').textContent=step===0?'まずはサーモメガネをかけよう':'右の表で、それぞれの熱を「目的」か「むだ」に分けよう'}}});
+ const th=$('th');if(th)th.onclick=()=>{st.th=true;st.k2=1;SND.ding();kit()};
+ const k1=$('k1');if(k1)k1.onclick=()=>{const ok=st.hot.size===3&&HOT.every(k=>st.hot.has(k));
+  if(ok){SND.ding();st.k2=2;return kit()}
+  st.miss++;SND.boo();$('m2').className='msg';$('m2').textContent=st.hot.has('led')?'LED電球は約40℃。お風呂ぐらいの温かさで、熱いとはいえないぞ。':'まだ熱い家電があるぞ。赤や黄色に光っている家電を見直そう。'};
+ $('rb').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.ks[b.dataset.s]=b.dataset.v;b.parentNode.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))});
+ const k2=$('k2');if(k2)k2.onclick=()=>{const bad=HOT.filter(k=>st.ks[k]!==WANT[k]);
+  if(!bad.length){SND.ding();return reward('key','犯人は白熱電球！ 目的は「明るくすること」なのに、電気の大部分を熱にしてしまう。ケトルやガスコンロも熱いが、その熱は「お湯をわかす」「なべを温める」という目的の熱じゃ。同じ明るさのLED電球が約40℃しかないのは、むだな熱が少ないからなんじゃ。','kit')}
+  st.miss++;SND.boo();const k=bad[0];$('m2').className='msg';
+  $('m2').textContent=`${A[k].n}の目的は「${PURP[k]}」。その熱は、目的のために出しているかな？`}}
 
 function lab(){if(st.labOk)return crank();const N=LAB.length;
  $('rb').innerHTML=`<div class="rg"><div><div class="board" id="bd">${LAB.map((m,i)=>`<div class="mrow" id="mr${i}">${S[m.s]}<div><b>${m.n}</b><small>${m.c}</small></div><button class="slot" data-i="${i}" data-j="0">？</button><span class="arr">→</span><button class="slot" data-i="${i}" data-j="1">？</button><span class="lt"></span></div>`).join('')}</div>
